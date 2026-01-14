@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XPOSE AI - Offensive Security Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a24;
+            --accent-red: #ff3e3e;
+            --accent-red-dim: #cc3232;
+            --accent-cyan: #00d4ff;
+            --accent-green: #00ff88;
+            --accent-orange: #ff9500;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --text-dim: #606070;
+            --border-color: #2a2a3a;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Animated background grid */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(255,62,62,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,62,62,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* Header */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 3rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-orange));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        
+        .logo-text h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        
+        .logo-text span {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Mode Tabs */
+        .mode-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .mode-tab {
+            flex: 1;
+            padding: 1.5rem;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .mode-tab:hover {
+            border-color: var(--accent-red-dim);
+            transform: translateY(-2px);
+        }
+        
+        .mode-tab.active {
+            border-color: var(--accent-red);
+            background: linear-gradient(135deg, rgba(255,62,62,0.1), transparent);
+        }
+        
+        .mode-tab h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .mode-tab p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        
+        .mode-icon {
+            font-size: 1.2rem;
+        }
+        
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 2rem;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Input Panel */
+        .input-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+        
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        
+        .panel-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        textarea, input[type="text"] {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+        
+        textarea:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-red);
+        }
+        
+        textarea {
+            min-height: 200px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-red);
+        }
+        
+        .checkbox-group label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-orange));
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255,62,62,0.3);
+        }
+        
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .submit-btn .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Output Panel */
+        .output-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            max-height: 80vh;
+        }
+        
+        .output-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .output-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .action-btn {
+            padding: 0.5rem 1rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .action-btn:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+        
+        .output-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+        
+        .output-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .output-content::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+        }
+        
+        .output-content::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        
+        #output {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        #output h1, #output h2, #output h3, #output h4 {
+            color: var(--accent-cyan);
+            margin: 1.5rem 0 1rem 0;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        #output h1 { font-size: 1.4rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        #output h2 { font-size: 1.2rem; color: var(--accent-red); }
+        #output h3 { font-size: 1rem; color: var(--accent-orange); }
+        
+        #output code {
+            background: var(--bg-tertiary);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: var(--accent-green);
+        }
+        
+        #output pre {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            overflow-x: auto;
+            margin: 1rem 0;
+        }
+        
+        #output pre code {
+            background: none;
+            padding: 0;
+        }
+        
+        #output ul, #output ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        #output li {
+            margin-bottom: 0.5rem;
+        }
+        
+        #output strong {
+            color: var(--accent-orange);
+        }
+        
+        .placeholder-text {
+            color: var(--text-dim);
+            text-align: center;
+            padding: 4rem 2rem;
+        }
+        
+        .placeholder-text .icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* OSINT Preview */
+        .osint-preview {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+        }
+        
+        .osint-preview h4 {
+            color: var(--accent-cyan);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .osint-item {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .osint-item .label {
+            color: var(--text-dim);
+            min-width: 100px;
+        }
+        
+        .osint-item .value {
+            color: var(--accent-green);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        /* Examples */
+        .examples {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .examples-title {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 0.75rem;
+        }
+        
+        .example-chip {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin: 0.25rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .example-chip:hover {
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">X</div>
+                <div class="logo-text">
+                    <h1>XPOSE AI</h1>
+                    <span>Offensive Security Assistant</span>
+                </div>
+            </div>
+            <div class="status-badge">
+                <div class="status-dot"></div>
+                <span id="status-text">Systeem Online</span>
+            </div>
+        </header>
+        
+        <!-- Mode Selection -->
+        <div class="mode-tabs">
+            <div class="mode-tab active" data-mode="scope" onclick="switchMode('scope')">
+                <h3><span class="mode-icon">🎯</span> Scope Analyzer</h3>
+                <p>Analyseer een pentest scope en genereer een gedetailleerd playbook met tools en commands.</p>
+            </div>
+            <div class="mode-tab" data-mode="threat" onclick="switchMode('threat')">
+                <h3><span class="mode-icon">🕵️</span> Threat Emulator</h3>
+                <p>Voer OSINT uit op een bedrijf en genereer een nation-state style aanvalsplan.</p>
+            </div>
+        </div>
+        
+        <div class="main-grid">
+            <!-- Input Panel -->
+            <div class="input-panel">
+                <div class="panel-header">
+                    <span class="panel-title">Input</span>
+                </div>
+                
+                <!-- Scope Mode Input -->
+                <div id="scope-input">
+                    <div class="input-group">
+                        <label>Pentest Scope</label>
+                        <textarea id="scope-text" placeholder="Voer de scope in, bijv:
+
+• IP ranges: 192.168.1.0/24, 10.0.0.0/8
+• Domeinen: webapp.target.com, api.target.com
+• Applicaties: Customer Portal, Admin Panel
+• Speciale voorwaarden: Geen DoS, alleen office hours
+
+Hoe meer detail, hoe beter het playbook."></textarea>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="include-evasion" checked>
+                        <label for="include-evasion">Inclusief EDR/AV evasion technieken</label>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="include-tools" checked>
+                        <label for="include-tools">Inclusief tool commands (copy-paste ready)</label>
+                    </div>
+                    
+                    <button class="submit-btn" onclick="analyzeScope()">
+                        <span class="btn-text">🚀 Genereer Playbook</span>
+                    </button>
+                    
+                    <div class="examples">
+                        <div class="examples-title">Voorbeelden:</div>
+                        <span class="example-chip" onclick="setExample('scope', '192.168.1.0/24\nwww.example.com\nExternal pentest, web + infra')">Basic External</span>
+                        <span class="example-chip" onclick="setExample('scope', 'Internal network: 10.0.0.0/8\nActive Directory: dc01.corp.local\nFull assume-breach assessment')">Internal AD</span>
+                        <span class="example-chip" onclick="setExample('scope', 'api.target.com\nREST API pentest\nAuthenticated + unauthenticated\nRate limiting: max 10 req/s')">API Testing</span>
+                    </div>
+                </div>
+                
+                <!-- Threat Mode Input -->
+                <div id="threat-input" style="display: none;">
+                    <div class="input-group">
+                        <label>Bedrijfsnaam / Domein</label>
+                        <input type="text" id="target-name" placeholder="bijv. ACME Corporation of acme.com">
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="auto-osint" checked>
+                        <label for="auto-osint">Automatische OSINT (DNS, Shodan, emails)</label>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="apt-style" checked>
+                        <label for="apt-style">APT-style kill chain opbouw</label>
+                    </div>
+                    
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="include-phishing">
+                        <label for="include-phishing">Phishing scenario templates</label>
+                    </div>
+                    
+                    <button class="submit-btn" onclick="runThreatEmulation()">
+                        <span class="btn-text">🕵️ Start Threat Emulation</span>
+                    </button>
+                    
+                    <div class="examples">
+                        <div class="examples-title">Voorbeelden:</div>
+                        <span class="example-chip" onclick="setExample('threat', 'microsoft.com')">Microsoft</span>
+                        <span class="example-chip" onclick="setExample('threat', 'ING Bank')">ING Bank</span>
+                        <span class="example-chip" onclick="setExample('threat', 'KBC Group')">KBC Group</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Output Panel -->
+            <div class="output-panel">
+                <div class="output-header">
+                    <span class="panel-title">Output</span>
+                    <div class="output-actions">
+                        <button class="action-btn" onclick="copyOutput()">📋 Kopieer</button>
+                        <button class="action-btn" onclick="downloadOutput()">💾 Download</button>
+                        <button class="action-btn" onclick="clearOutput()">🗑️ Clear</button>
+                    </div>
+                </div>
+                <div class="output-content">
+                    <div id="osint-preview-container" style="display: none;">
+                        <div class="osint-preview" id="osint-preview">
+                            <!-- OSINT data wordt hier getoond -->
+                        </div>
+                    </div>
+                    <div id="output">
+                        <div class="placeholder-text">
+                            <div class="icon">🔒</div>
+                            <p>Selecteer een mode en voer je input in om te beginnen.</p>
+                            <p style="margin-top: 0.5rem; font-size: 0.8rem;">De AI genereert een gedetailleerd playbook op basis van je scope of target.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        let currentMode = 'scope';
+        let isProcessing = false;
+        
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            // Update tabs
+            document.querySelectorAll('.mode-tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.dataset.mode === mode) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            // Update input panels
+            document.getElementById('scope-input').style.display = mode === 'scope' ? 'block' : 'none';
+            document.getElementById('threat-input').style.display = mode === 'threat' ? 'block' : 'none';
+            
+            // Clear output
+            clearOutput();
+        }
+        
+        function setExample(mode, text) {
+            if (mode === 'scope') {
+                document.getElementById('scope-text').value = text;
+            } else {
+                document.getElementById('target-name').value = text;
+            }
+        }
+        
+        async function analyzeScope() {
+            if (isProcessing) return;
+            
+            const scope = document.getElementById('scope-text').value.trim();
+            if (!scope) {
+                alert('Voer een scope in');
+                return;
+            }
+            
+            startProcessing('Analyseren...');
+            document.getElementById('osint-preview-container').style.display = 'none';
+            
+            try {
+                const response = await fetch('/api/analyze-scope', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        scope: scope,
+                        includeEvasion: document.getElementById('include-evasion').checked,
+                        includeTools: document.getElementById('include-tools').checked
+                    })
+                });
+                
+                await streamResponse(response);
+            } catch (error) {
+                document.getElementById('output').innerHTML = `<span style="color: var(--accent-red);">Error: ${error.message}</span>`;
+            }
+            
+            stopProcessing();
+        }
+        
+        async function runThreatEmulation() {
+            if (isProcessing) return;
+            
+            const target = document.getElementById('target-name').value.trim();
+            if (!target) {
+                alert('Voer een bedrijfsnaam of domein in');
+                return;
+            }
+            
+            startProcessing('OSINT verzamelen...');
+            
+            try {
+                const response = await fetch('/api/threat-emulation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        target: target,
+                        include_osint: document.getElementById('auto-osint').checked
+                    })
+                });
+                
+                await streamResponse(response, true);
+            } catch (error) {
+                document.getElementById('output').innerHTML = `<span style="color: var(--accent-red);">Error: ${error.message}</span>`;
+            }
+            
+            stopProcessing();
+        }
+        
+        async function streamResponse(response, showOsint = false) {
+            const output = document.getElementById('output');
+            output.innerHTML = '';
+            
+            let fullText = '';
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                
+                const chunk = decoder.decode(value);
+                const lines = chunk.split('\n');
+                
+                for (const line of lines) {
+                    if (line.startsWith('data: ')) {
+                        const data = line.slice(6);
+                        if (data === '[DONE]') continue;
+                        
+                        try {
+                            const parsed = JSON.parse(data);
+                            
+                            if (parsed.type === 'osint' && showOsint) {
+                                displayOsint(parsed.data);
+                            } else if (parsed.content || parsed.type === 'content') {
+                                const content = parsed.content || '';
+                                fullText += content;
+                                output.innerHTML = marked.parse(fullText);
+                            }
+                        } catch (e) {
+                            // Ignore parse errors
+                        }
+                    }
+                }
+            }
+        }
+        
+        function displayOsint(data) {
+            if (!data || Object.keys(data).length === 0) return;
+            
+            const container = document.getElementById('osint-preview-container');
+            const preview = document.getElementById('osint-preview');
+            
+            let html = '<h4>📡 OSINT Resultaten</h4>';
+            
+            if (data.domain) {
+                html += `<div class="osint-item"><span class="label">Domein:</span><span class="value">${data.domain}</span></div>`;
+            }
+            
+            if (data.dns && data.dns.A && data.dns.A.length > 0) {
+                html += `<div class="osint-item"><span class="label">IP Adressen:</span><span class="value">${data.dns.A.join(', ')}</span></div>`;
+            }
+            
+            if (data.emails && data.emails.length > 0) {
+                html += `<div class="osint-item"><span class="label">Emails:</span><span class="value">${data.emails.slice(0, 5).join(', ')}${data.emails.length > 5 ? '...' : ''}</span></div>`;
+            }
+            
+            if (data.shodan && data.shodan.ports) {
+                html += `<div class="osint-item"><span class="label">Open Ports:</span><span class="value">${data.shodan.ports.join(', ')}</span></div>`;
+            }
+            
+            preview.innerHTML = html;
+            container.style.display = 'block';
+        }
+        
+        function startProcessing(text) {
+            isProcessing = true;
+            document.querySelectorAll('.submit-btn').forEach(btn => {
+                btn.disabled = true;
+                btn.querySelector('.btn-text').innerHTML = `<div class="spinner"></div> ${text}`;
+            });
+            document.getElementById('status-text').textContent = text;
+        }
+        
+        function stopProcessing() {
+            isProcessing = false;
+            document.querySelectorAll('.submit-btn').forEach(btn => {
+                btn.disabled = false;
+            });
+            
+            // Reset button text based on mode
+            const scopeBtn = document.querySelector('#scope-input .submit-btn .btn-text');
+            const threatBtn = document.querySelector('#threat-input .submit-btn .btn-text');
+            if (scopeBtn) scopeBtn.textContent = '🚀 Genereer Playbook';
+            if (threatBtn) threatBtn.textContent = '🕵️ Start Threat Emulation';
+            
+            document.getElementById('status-text').textContent = 'Systeem Online';
+        }
+        
+        function copyOutput() {
+            const output = document.getElementById('output').innerText;
+            navigator.clipboard.writeText(output).then(() => {
+                alert('Gekopieerd naar clipboard!');
+            });
+        }
+        
+        function downloadOutput() {
+            const output = document.getElementById('output').innerText;
+            const blob = new Blob([output], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `xpose-ai-${currentMode}-${Date.now()}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function clearOutput() {
+            document.getElementById('osint-preview-container').style.display = 'none';
+            document.getElementById('output').innerHTML = `
+                <div class="placeholder-text">
+                    <div class="icon">🔒</div>
+                    <p>Selecteer een mode en voer je input in om te beginnen.</p>
+                    <p style="margin-top: 0.5rem; font-size: 0.8rem;">De AI genereert een gedetailleerd playbook op basis van je scope of target.</p>
+                </div>
+            `;
+        }
+        
+        // Health check on load
+        fetch('/api/health').then(r => r.json()).then(data => {
+            if (!data.llm_configured) {
+                document.getElementById('status-text').textContent = '⚠️ LLM niet geconfigureerd';
+                document.querySelector('.status-dot').style.background = 'var(--accent-orange)';
+            }
+        });
+    </script>
+</body>
+</html>
